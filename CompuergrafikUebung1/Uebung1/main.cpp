@@ -227,14 +227,14 @@ void BresenhamCircle(Point p, int r, Color c)
 
 	// helper: zeichnet die 8 symmetrischen Punkte
 	auto plot8 = [&](int cx, int cy) {
-		setPoint(Point(p.x + cx, p.y + cy), c);
-		setPoint(Point(p.x - cx, p.y + cy), c);
-		setPoint(Point(p.x + cx, p.y - cy), c);
-		setPoint(Point(p.x - cx, p.y - cy), c);
-		setPoint(Point(p.x + cy, p.y + cx), c);
-		setPoint(Point(p.x - cy, p.y + cx), c);
-		setPoint(Point(p.x + cy, p.y - cx), c);
-		setPoint(Point(p.x - cy, p.y - cx), c);
+		setPoint(Point(p.x + cx, p.y + cy), c);		// upper right
+		setPoint(Point(p.x - cx, p.y + cy), c);		// upper left
+		setPoint(Point(p.x + cx, p.y - cy), c);		// lower right
+		setPoint(Point(p.x - cx, p.y - cy), c);		// lower left
+		setPoint(Point(p.x + cy, p.y + cx), c);		// upper middle right
+		setPoint(Point(p.x - cy, p.y + cx), c);		// upper middle left
+		setPoint(Point(p.x + cy, p.y - cx), c);		// lower middle right
+		setPoint(Point(p.x - cy, p.y - cx), c);		// lower middle left
 		};
 
 	int x = 0;
