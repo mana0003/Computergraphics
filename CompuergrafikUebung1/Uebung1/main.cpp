@@ -219,13 +219,13 @@ void BresenhamLine(Point p1, Point p2, Color c)
 // - Use setPoint to plot individual points/pixels.
 // - Also plot the mid-point.
 // 
-void BresenhamCircle (Point p, int r, Color c)
+void BresenhamCircle(Point p, int r, Color c)
 {
 	// mid-point
-	setPoint (p, c);
+	setPoint(p, c);
 	if (r <= 0) return;
 
-	// helper: zeichnet die 8 symmetrischen Punkte für (cx, cy)
+	// helper: zeichnet die 8 symmetrischen Punkte
 	auto plot8 = [&](int cx, int cy) {
 		setPoint(Point(p.x + cx, p.y + cy), c);
 		setPoint(Point(p.x - cx, p.y + cy), c);
@@ -235,19 +235,30 @@ void BresenhamCircle (Point p, int r, Color c)
 		setPoint(Point(p.x - cy, p.y + cx), c);
 		setPoint(Point(p.x + cy, p.y - cx), c);
 		setPoint(Point(p.x - cy, p.y - cx), c);
-	};
+		};
 
 	int x = 0;
 	int y = r;
-	int d = 3 - 2 * r;
 
-	plot8(x, y);
+	// Initialisierung d = 4 * (5/4 - r) = 5 - 4*r
+	// (Siehe Folie 19 [cite: 448, 449, 452])
+	int d = 5 - 4 * r;
+
+	plot8(x, y); // Startpunkt (0,r) und Symmetrien plotten
+
+	// Iteration durch den 2. Oktanten (solange x < y)
+	// (Siehe Folie 16 , Folie 19 [cite: 454])
 	while (x < y) {
-		if (d <= 0) {
-			d += 4 * x + 6;
-		} else {
-			d += 4 * (x - y) + 10;
+		if (d >= 0) {
+			// Wähle SE (Süd-Ost) [cite: 408]
+			// Update: d_neu = d_alt + 4 * (2x - 2y + 5) 
+			d += 4 * (2 * x - 2 * y + 5);
 			--y;
+		}
+		else {
+			// Wähle E (Ost) [cite: 407]
+			// Update: d_neu = d_alt + 4 * (2x + 3) 
+			d += 4 * (2 * x + 3);
 		}
 		++x;
 		plot8(x, y);
