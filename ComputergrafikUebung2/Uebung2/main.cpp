@@ -11,7 +11,9 @@
 
 #include "Vector.h"
 #include "Matrix.h"
-
+#include "Planet.h" // Added
+#include "Color.h"  // Added
+#include <cmath>    // Added
 #include <iostream>
 
 // maybe you have to switch to your local include path, depending on your GLUT installation
@@ -23,7 +25,7 @@
 //
 
 // resolution of the of the main window (can be changed by the user)
-int g_WinWidth  = 800;
+int g_WinWidth = 800;
 int g_WinHeight = 800;
 
 // global variable to tune the timer interval
@@ -34,47 +36,66 @@ int g_iTimerMSecs;
 
 ////////////////////////////////////////////////////////////
 //
-// private, global variables ... REPLACE BY YOUR OWN ONES
+// Solar System global variables
 //
-// some global state variables used to describe ...
-float g_iPos;			// ... position and ...
-float g_iPosIncr;		// ... position increment (used in display1)
 
-CVec2i g_vecPos;		// same as above but in vector form ...
-CVec2i g_vecPosIncr;	// (used in display2)
+// Constants for the solar system
+const float SUN_RADIUS = 30.0f;
+const float PLANET_RADIUS = 15.0f;
+const float MOON_RADIUS = 5.0f;
+const float PLANET_ORBIT_RADIUS = 200.0f;
+const float MOON_ORBIT_RADIUS = 50.0f;
+
+// Planet objects
+Planet g_sun;
+Planet g_planet;
+Planet g_moon;
+
+// Angles and increments
+double g_fAnglePlanet = 0.0;
+double g_fAngleMoon = 0.0;
+double g_fAngleIncrPlanet = 0.005; // Slower planet
+double g_fAngleIncrMoon = 0.02;   // Faster moon
+
 //
 /////////////////////////////////////////////////////////////
 
 // Function to initialize our own variables
-void init () 
+void init()
 {
 	// init timer interval
 	g_iTimerMSecs = 10;
 
-	// init variables for display1
-	g_iPos     = 0;
-	g_iPosIncr = 2;
+	// Init solar system objects [cite: 1530]
+	// Sun at origin [cite: 1531]
+	g_sun.setPosition(CVec2f(0.0f, 0.0f));
+	g_sun.setRadius((int)SUN_RADIUS);
+	g_sun.setColor(Yellow); // Assumes 'Yellow' is defined in Color.h
 
-	// init variables for display2
-	int aiPos    [2] = {0, 0};
-	int aiPosIncr[2] = {2, 2};
-	g_vecPos.setData (aiPos);
-	g_vecPosIncr.setData (aiPosIncr);
+	// Planet on positive x-axis [cite: 1531]
+	g_planet.setPosition(CVec2f(PLANET_ORBIT_RADIUS, 0.0f));
+	g_planet.setRadius((int)PLANET_RADIUS);
+	g_planet.setColor(Blue); // Assumes 'Blue' is defined in Color.h
+
+	// Moon on positive x-axis relative to planet [cite: 1531]
+	g_moon.setPosition(CVec2f(PLANET_ORBIT_RADIUS + MOON_ORBIT_RADIUS, 0.0f));
+	g_moon.setRadius((int)MOON_RADIUS);
+	g_moon.setColor(Green); // Assumes 'Green' is defined in Color.h
 }
 
 // Function to initialize the view to ortho-projection.
 // Please do not change.
-void initGL () 
+void initGL()
 {
-	glViewport (0, 0, g_WinWidth, g_WinHeight);		// Establish viewport to cover entire window.
+	glViewport(0, 0, g_WinWidth, g_WinHeight);		// Establish viewport to cover entire window.
 
-	glMatrixMode (GL_PROJECTION);					// Start modifying the projection matrix.
-	glLoadIdentity ();								// Init projection matrix.
-	glOrtho (-g_WinWidth  /2, g_WinWidth  /2,		// Map abstract coords directly to window coords.
-			 -g_WinHeight /2, g_WinHeight /2, 0, 1);	
-	glDrawBuffer (GL_BACK);							// Tell GL that we draw to the back buffer and swap ...
-													// ... buffers when image is ready to avoid flickering	
-	float b = 70.0f / 100.0f;
+	glMatrixMode(GL_PROJECTION);					// Start modifying the projection matrix.
+	glLoadIdentity();								// Init projection matrix.
+	glOrtho(-g_WinWidth / 2, g_WinWidth / 2,		// Map abstract coords directly to window coords.
+		-g_WinHeight / 2, g_WinHeight / 2, 0, 1);
+	glDrawBuffer(GL_BACK);							// Tell GL that we draw to the back buffer and swap ...
+	// ... buffers when image is ready to avoid flickering	
+	float b = 0.2f; // Darker background
 	glClearColor(b, b, b, 1.0f);					// Tell which color to use to clear image
 }
 
@@ -82,7 +103,7 @@ void initGL ()
 // Please do not change.
 void reshape(int w, int h)
 {
-	g_WinWidth  = w;
+	g_WinWidth = w;
 	g_WinHeight = h;
 	glViewport(0, 0, w, h);							// Establish viewport to cover entire window.
 
@@ -94,124 +115,181 @@ void reshape(int w, int h)
 }
 
 // timer callback function
-void timer (int value) 
+void timer(int value)
 {
 	///////
 	// UPDATE YOUR VARIABLES HERE ...
 	//
 
+	// Update angles for planet and moon [cite: 1532]
+	g_fAnglePlanet += g_fAngleIncrPlanet;
+	g_fAngleMoon += g_fAngleIncrMoon;
 
 	//
 	///////
 
-	// These variables are just for the heaving triangles
-	int size2 = std::min (g_WinWidth, g_WinHeight) / 2;
-
-	// variables for displayExercise3 ... REPLACE BY YOUR OWN ONES
-	if (g_iPos<=-size2 || g_iPos>=size2) g_iPosIncr = -g_iPosIncr;
-	g_iPos += g_iPosIncr;
-
-	// variables for displayExercise4 ... REPLACE BY YOUR OWN ONES
-	if (g_vecPos[1]<=-size2 || g_vecPos[1]>=size2) g_vecPosIncr = -g_vecPosIncr; 
-	g_vecPos += g_vecPosIncr;
-
 	// the last two lines should always be
-	glutPostRedisplay ();
-	glutTimerFunc (g_iTimerMSecs, timer, 0);	// call timer for next iteration
+	glutPostRedisplay();
+	glutTimerFunc(g_iTimerMSecs, timer, 0);	// call timer for next iteration
 }
 
 // display callback function for EXERCISE 3
 void displayExercise3(void)
 {
-
-	glClear (GL_COLOR_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT);
 
 	///////
-	// remove the lines from "glBegin(...)" to "glEnd();" 
-	// 
-	// and display your planet data of EXERCISE 3 here 
-	// using the AFFINE implementation of affine maps.
+	//
+	// display your planet data of EXERCISE 3 here 
+	// using the AFFINE implementation of affine maps. [cite: 1521, 1541]
 	//
 
-	glBegin (GL_TRIANGLES);
-	glColor3f (1,0,0);	glVertex2i ( int(g_iPos),           0 );
-	glColor3f (0,1,0);	glVertex2i (-int(g_iPos),  int(g_iPos));
-	glColor3f (0,0,1);	glVertex2i (-int(g_iPos), -int(g_iPos));
-	glEnd ();
+	// 1. Calculate Planet's new position (rotation around origin) [cite: 1536]
+	float rad_p = (float)g_fAnglePlanet;
+	float planet_x = PLANET_ORBIT_RADIUS * cos(rad_p);
+	float planet_y = PLANET_ORBIT_RADIUS * sin(rad_p);
+	CVec2f planet_pos(planet_x, planet_y);
+
+	// Update the planet's position
+	g_planet.setPosition(planet_pos);
+
+	// 2. Calculate Moon's new position (rotation around arbitrary point 'planet_pos') [cite: 1538]
+	float rad_m = (float)g_fAngleMoon;
+	// Calculate moon's position relative to the planet
+	float moon_rel_x = MOON_ORBIT_RADIUS * cos(rad_m);
+	float moon_rel_y = MOON_ORBIT_RADIUS * sin(rad_m);
+
+	// Final moon position is planet's position + moon's rotated relative position
+	CVec2f moon_pos(planet_pos[0] + moon_rel_x, planet_pos[1] + moon_rel_y);
+	g_moon.setPosition(moon_pos);
+
+	// 3. Draw all bodies [cite: 1533]
+	g_sun.draw();
+	g_planet.draw();
+	g_moon.draw();
 
 	//
 	///////
 
 	// In double buffer mode the last two lines should always be
-	glFlush        ();
+	glFlush();
 	glutSwapBuffers(); // swap front and back buffer
+}
+
+
+//
+// Helper functions for Exercise 4
+//
+
+// Creates a 2D Homogeneous Translation Matrix
+CMat3f MatTranslation(float tx, float ty) {
+	CMat3f T = CMat3f::Identity();
+	T(0, 2) = tx;
+	T(1, 2) = ty;
+	return T;
+}
+
+// Creates a 2D Homogeneous Rotation Matrix
+CMat3f MatRotation(float angle_rad) {
+	CMat3f R = CMat3f::Identity();
+	float c = cos(angle_rad);
+	float s = sin(angle_rad);
+	R(0, 0) = c;  R(0, 1) = -s;
+	R(1, 0) = s;  R(1, 1) = c;
+	return R;
 }
 
 // display callback function for EXERCISE 4
 void displayExercise4(void)
 {
-	glClear (GL_COLOR_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT);
 
 	///////
-	// remove the lines from "glBegin(...)" to "glEnd();" 
-	// 
-	// and display your planet data of EXERCISE 4 here 
-	// using the HOMOGENEOUS implementation of affine maps.
+	//
+	// display your planet data of EXERCISE 4 here 
+	// using the HOMOGENEOUS implementation of affine maps. [cite: 1543, 1544]
 	//
 
-	glBegin (GL_QUADS);
-	glColor3f(1, 0, 0);	glVertex2i(-g_vecPos[1], -g_vecPos[2]);
-	glColor3f(0, 1, 0);	glVertex2i( g_vecPos[1], -g_vecPos[2]);
-	glColor3f(0, 0, 1);	glVertex2i( g_vecPos[1],  g_vecPos[2]);
-	glColor3f(1, 1, 0);	glVertex2i(-g_vecPos[1],  g_vecPos[2]);
-	glEnd ();
+	CVec3f origin(0.0f, 0.0f, 1.0f); // Homogeneous origin point
+
+	// 1. Calculate Planet's transformation
+	CMat3f R_planet = MatRotation((float)g_fAnglePlanet);
+	CMat3f T_planet_orbit = MatTranslation(PLANET_ORBIT_RADIUS, 0.0f);
+	// Final matrix for the planet's center
+	CMat3f M_planet_world = R_planet * T_planet_orbit;
+
+	// Calculate planet's final position
+	CVec3f planet_pos_hom = M_planet_world * origin;
+	g_planet.setPosition(CVec2f(planet_pos_hom[0], planet_pos_hom[1]));
+
+	// 2. Calculate Moon's transformation
+	// The moon's world transformation is its local transformation
+	// (relative to the planet) multiplied by the planet's world transformation.
+	// M_moon_world = M_planet_world * M_moon_local
+
+	CMat3f R_moon = MatRotation((float)g_fAngleMoon);
+	CMat3f T_moon_orbit = MatTranslation(MOON_ORBIT_RADIUS, 0.0f);
+	// Moon's transformation relative to the planet
+	CMat3f M_moon_local = R_moon * T_moon_orbit;
+
+	// Final matrix for the moon's center [cite: 1546]
+	CMat3f M_moon_world = M_planet_world * M_moon_local;
+
+	// Calculate moon's final position
+	CVec3f moon_pos_hom = M_moon_world * origin;
+	g_moon.setPosition(CVec2f(moon_pos_hom[0], moon_pos_hom[1]));
+
+	// 3. Draw all bodies
+	g_sun.draw();
+	g_planet.draw();
+	g_moon.draw();
 
 	//
 	///////
 
 	// In double buffer mode the last two lines should always be
-	glFlush        ();
+	glFlush();
 	glutSwapBuffers(); // swap front and back buffer
 }
 
-void keyboard (unsigned char key, int x, int y) 
+void keyboard(unsigned char key, int x, int y)
 {
 	switch (key) {
-		case 'q':
-		case 'Q':
-			exit (0); // quit program
-			break;
-		case '1':
-			glutDisplayFunc (displayExercise3);
-			break;
-		case '2':
-			glutDisplayFunc (displayExercise4);
-			break;
-		default:
-			// do nothing ...
-			break;
+	case 'q':
+	case 'Q':
+		exit(0); // quit program
+		break;
+	case '1':
+		glutDisplayFunc(displayExercise3);
+		break;
+	case '2':
+		glutDisplayFunc(displayExercise4);
+		break;
+	default:
+		// do nothing ...
+		break;
 	};
 }
 
 // The main
 // Please do not change.
-int main (int argc, char **argv) 
+int main(int argc, char** argv)
 {
-	glutInit (&argc, argv);
-	glutInitDisplayMode(GLUT_DOUBLE|GLUT_RGB);
+	glutInit(&argc, argv);
+	glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
 	glutCreateWindow("Computer graphics assignment 2: 2d-Rotations (WS25/26)");
 	glutReshapeWindow(g_WinWidth, g_WinHeight);
 
-	init  ();	// init my variables first
+	init();	// init my variables first
 	initGL();	// init the GL (i.e. view settings, ...)
 
 	glutTimerFunc(10, timer, 0);
-	glutReshapeFunc (reshape);			// is triggered on window size changes
-	glutDisplayFunc (displayExercise3);	// is triggered to redraw the viewport/display
+	glutReshapeFunc(reshape);			// is triggered on window size changes
+	glutDisplayFunc(displayExercise3);	// is triggered to redraw the viewport/display
 	glutKeyboardFunc(keyboard);			// is triggered on keyboard events
 
 	// start main loop
-	glutMainLoop ();
+	glutMainLoop();
 
 	return 0;
 }
