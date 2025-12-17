@@ -297,6 +297,25 @@ void generalTransformation(CMat4f transMat)
     viewUp = transMat * viewUp;
 }
 
+// Hilfsfunktion: Rotiert Vektor v um Achse axis
+CVec4f rotateVec(CVec4f v, CVec4f axis, float angleDeg) {
+    float rad = angleDeg * PI / 180.0f;
+    float c = cos(rad);
+    float s = sin(rad);
+
+    // Kreuzprodukt berechnen (axis x v)
+    CVec4f cross = multpM(axis, v);
+
+    // Rodrigues Formel (vereinfacht für orthogonale Vektoren, was hier der Fall ist):
+    // v_neu = v * cos(w) + (axis x v) * sin(w)
+    CVec4f result;
+    for (int i = 0; i < 3; i++) {
+        result[i] = v[i] * c + cross[i] * s;
+    }
+    result[3] = v[3]; // w beibehalten (meistens 0 für Richtungen)
+    return result;
+}
+
 void keyboard(unsigned char key, int x, int y)
 {
     float angle = 5.0f;
@@ -319,16 +338,43 @@ void keyboard(unsigned char key, int x, int y)
 /*WRONG*/
         // View-Rotation (um EIGENE VIEW-Achsen) - Aufgabe 7c
          // A/a: Drehung um View Direction (ViewDir/Zv-Achse)
-    case 'a': viewUp = rotation('z', -angle) * viewUp; viewDir = rotation('z', -angle) * viewDir; break;  // um die eigene view achsen drehen
-    case 'A': viewUp = rotation('z', angle) * viewUp;  viewDir = rotation('z', angle) * viewDir;  break;
+    // View-Rotation (um EIGENE VIEW-Achsen) - Aufgabe 7c
 
-        // B/b: Drehung um View Up (ViewUp/Yv-Achse)
-    case 'b': viewUp = rotation('y', -angle) * viewUp; viewDir = rotation('y', -angle) * viewDir; break;
-    case 'B': viewUp = rotation('y', angle) * viewUp;  viewDir = rotation('y', angle) * viewDir;  break;
+        // A/a: Drehung um View Direction (Rollen)
+        // Achse: viewDir. Wir rotieren den viewUp Vektor.
+    case 'a':
+        viewUp = rotateVec(viewUp, viewDir, -angle);
+        break;
+    case 'A':
+        viewUp = rotateVec(viewUp, viewDir, angle);
+        break;
 
-        // C/c: Drehung um View Left (ViewLeft/Xv-Achse)
-    case 'c': viewUp = rotation('x', -angle) * viewUp; viewDir = rotation('x', -angle) * viewDir; break;
-    case 'C': viewUp = rotation('x', angle) * viewUp;  viewDir = rotation('x', angle) * viewDir;  break;
+        // B/b: Drehung um View Up (Gieren / Yaw)
+        // Achse: viewUp. Wir rotieren den viewDir Vektor.
+    case 'b':
+        viewDir = rotateVec(viewDir, viewUp, -angle);
+        break;
+    case 'B':
+        viewDir = rotateVec(viewDir, viewUp, angle);
+        break;
+
+        // C/c: Drehung um View Left/Side (Nicken / Pitch)
+        // Achse: Das Kreuzprodukt aus viewUp und viewDir (Seitwärts-Vektor)
+    case 'c':
+    case 'C':
+    {
+        float ang = (key == 'C') ? angle : -angle;
+        CVec4f sideAxis = multpM(viewUp, viewDir); // Unsere lokale X-Achse
+
+        // Normalisieren der Achse zur Sicherheit
+        float len = normalize(sideAxis);
+        if (len != 0) { sideAxis[0] /= len; sideAxis[1] /= len; sideAxis[2] /= len; }
+
+        // Beide Vektoren müssen um die Seiten-Achse rotiert werden
+        viewUp = rotateVec(viewUp, sideAxis, ang);
+        viewDir = rotateVec(viewDir, sideAxis, ang);
+    }
+    break;
 
 /*WRONG*/
         // Reset - Aufgabe 7e
