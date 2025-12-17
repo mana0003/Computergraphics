@@ -54,9 +54,9 @@ void Planet::draw() const
 		else {
 			// Choose SE (South-East)
 			d = d + 4 * (x - y) + 10;
-			--y;
+			y--;
 		}
-		++x;
+		x++;
 	}
 
 	glEnd();
