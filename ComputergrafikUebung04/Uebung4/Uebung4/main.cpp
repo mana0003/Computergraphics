@@ -103,7 +103,6 @@ void setPixel     (const CVec2i& p, const Color& c = backColor);
 ///////////////////////////////////////////////////////////// 
 
 // Exercise 8 (Intersections)
-// Exercise 8 (Intersections)
 CVec3d intersectSphere(CVec3d EyePos, CVec3d ViewDir)
 {
 	// FIX 1: Use the global 'sphere' object instead of undefined externs
@@ -152,6 +151,7 @@ CVec3d intersectSphere(CVec3d EyePos, CVec3d ViewDir)
 	return hitPos;
 }
 
+// Exercise 
 Color illumination(const CVec3d& HitPos, const CVec3d& ViewDir)
 {
 	// ... (Keep the Material Switch statement exactly as it is in your file) ...
