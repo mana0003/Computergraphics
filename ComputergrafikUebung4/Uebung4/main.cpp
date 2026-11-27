@@ -210,7 +210,8 @@ Color illumination(const CVec3d& HitPos, const CVec3d& ViewDir)
 	}
 	Color specular = Ks * (Is * specFactor);
 
-	return ambient + diffuse + specular;
+	// crop to [0,1], otherwise bright highlights overflow the char texture buffer
+	return crop(ambient + diffuse + specular);
 }
 
 // This function controls and triggers the rendering process

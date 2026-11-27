@@ -118,16 +118,14 @@ CVec4f xAxis() {
 // Transformations-Matrix berechnen
 CMat4f getTransform(CVec4f _viewOrigin, CVec4f _viewDir, CVec4f _viewUp)
 {
-    CVec4f r3 = _viewDir;
-    float len3 = normalize(_viewDir); if (len3 != 0) { r3[0] /= len3; r3[1] /= len3; r3[2] /= len3; }
-
-    CVec4f r1 = xAxis();
+    // View coordinate system (lecture §3.6): the camera looks along the NEGATIVE z-axis.
+    // r1 = right, r2 = up, r3 = -viewDir; orthonormal and right-handed.
+    CVec4f d = _viewDir;
+    float lenD = normalize(d); if (lenD != 0) { d[0] /= lenD; d[1] /= lenD; d[2] /= lenD; }
+    CVec4f r3 = makeVec4(-d[0], -d[1], -d[2], 0.0f);
+    CVec4f r1 = multpM(d, _viewUp);           // right = viewDir x viewUp
     float len1 = normalize(r1); if (len1 != 0) { r1[0] /= len1; r1[1] /= len1; r1[2] /= len1; }
-
-    CVec4f r2 = _viewUp;
-    float len2 = normalize(_viewUp); if (len2 != 0) { r2[0] /= len2; r2[1] /= len2; r2[2] /= len2; }
-
-    // Manuelle Matrix-Erstellung (Element für Element)
+    CVec4f r2 = multpM(r3, r1);               // re-orthogonalized up = r3 x r1
     CMat4f rotationT;
     rotationT(0, 0) = r1[0]; rotationT(0, 1) = r1[1]; rotationT(0, 2) = r1[2]; rotationT(0, 3) = 0;
     rotationT(1, 0) = r2[0]; rotationT(1, 1) = r2[1]; rotationT(1, 2) = r2[2]; rotationT(1, 3) = 0;
@@ -161,7 +159,12 @@ CVec4f projectZ(float fFocus, CVec4f pView)
     // Manuelle Multiplikation
     CVec4f tmp = proj * pView;
 
-    if (tmp[3] != 0) {
+    if (tmp[3] <= 0.0001f) {
+        // point lies at or behind the center of projection -> not visible
+        tmp[0] = 1e6f;
+        tmp[1] = 1e6f;
+    }
+    else {
         tmp[0] /= tmp[3];
         tmp[1] /= tmp[3];
     }

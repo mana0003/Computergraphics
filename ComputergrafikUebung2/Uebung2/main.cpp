@@ -133,6 +133,16 @@ void timer(int value)
 	glutTimerFunc(g_iTimerMSecs, timer, 0);	// call timer for next iteration
 }
 
+// Creates a 2x2 rotation matrix (non-homogeneous, for EXERCISE 3)
+CMat2f MatRotation2D(float angle_rad) {
+	CMat2f R;
+	float c = cos(angle_rad);
+	float s = sin(angle_rad);
+	R(0, 0) = c;  R(0, 1) = -s;
+	R(1, 0) = s;  R(1, 1) = c;
+	return R;
+}
+
 // display callback function for EXERCISE 3
 void displayExercise3(void)
 {
@@ -144,23 +154,18 @@ void displayExercise3(void)
 	// using the AFFINE implementation of affine maps. [cite: 1521, 1541]
 	//
 
-	// 1. Calculate Planet's new position (rotation around origin) [cite: 1536]
-	float rad_p = (float)g_fAnglePlanet;
-	float planet_x = PLANET_ORBIT_RADIUS * cos(rad_p);
-	float planet_y = PLANET_ORBIT_RADIUS * sin(rad_p);
-	CVec2f planet_pos(planet_x, planet_y);
-
-	// Update the planet's position
+	// Affine maps in non-homogeneous form: x' = A * x + t
+	// 1. Planet: rotation of its start position (on the x-axis) around the origin
+	CMat2f R_planet = MatRotation2D((float)g_fAnglePlanet);
+	CVec2f planet_start(PLANET_ORBIT_RADIUS, 0.0f);
+	CVec2f planet_pos = R_planet * planet_start;
 	g_planet.setPosition(planet_pos);
 
-	// 2. Calculate Moon's new position (rotation around arbitrary point 'planet_pos') [cite: 1538]
-	float rad_m = (float)g_fAngleMoon;
-	// Calculate moon's position relative to the planet
-	float moon_rel_x = MOON_ORBIT_RADIUS * cos(rad_m);
-	float moon_rel_y = MOON_ORBIT_RADIUS * sin(rad_m);
-
-	// Final moon position is planet's position + moon's rotated relative position
-	CVec2f moon_pos(planet_pos[0] + moon_rel_x, planet_pos[1] + moon_rel_y);
+	// 2. Moon: rotation around an arbitrary point (the planet's center)
+	//    x' = R * (x - p) + p
+	CMat2f R_moon = MatRotation2D((float)g_fAngleMoon);
+	CVec2f moon_start = planet_pos + CVec2f(MOON_ORBIT_RADIUS, 0.0f);
+	CVec2f moon_pos = R_moon * (moon_start - planet_pos) + planet_pos;
 	g_moon.setPosition(moon_pos);
 
 	// 3. Draw all bodies [cite: 1533]
@@ -223,9 +228,8 @@ void displayExercise4(void)
 	g_planet.setPosition(CVec2f(planet_pos_hom[0], planet_pos_hom[1]));
 
 	// 2. Calculate Moon's transformation
-	// The moon's world transformation is its local transformation
-	// (relative to the planet) multiplied by the planet's world transformation.
-	// M_moon_world = M_planet_world * M_moon_local
+	// The moon rotates around the planet's center:
+	// M_moon_world = T(planet) * R(moon angle) * T(moon orbit radius)
 
 	CMat3f R_moon = MatRotation((float)g_fAngleMoon);
 	CMat3f T_moon_orbit = MatTranslation(MOON_ORBIT_RADIUS, 0.0f);
@@ -233,7 +237,9 @@ void displayExercise4(void)
 	CMat3f M_moon_local = R_moon * T_moon_orbit;
 
 	// Final matrix for the moon's center [cite: 1546]
-	CMat3f M_moon_world = M_planet_world * M_moon_local;
+	// Translate the moon's local orbit to the planet's center (same motion as EXERCISE 3)
+	CMat3f T_to_planet = MatTranslation(planet_pos_hom[0], planet_pos_hom[1]);
+	CMat3f M_moon_world = T_to_planet * M_moon_local;
 
 	// Calculate moon's final position
 	CVec3f moon_pos_hom = M_moon_world * origin;
